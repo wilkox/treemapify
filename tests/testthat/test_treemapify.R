@@ -201,3 +201,54 @@ test_that("treemapify() row order follows the layout algorithm", {
   lay <- treemapify(G20, area = "gdp_mil_usd", layout = "fixed")
   expect_identical(lay$country, G20$country)
 })
+
+test_that("treemapify() with fixed layout places subgroups in data order", {
+  d <- data.frame(
+    g = rep(c("zebra", "mango", "apple"), each = 3),
+    a = rep(1, 9)
+  )
+
+  for (col in list(d$g, factor(d$g))) {
+    df <- d
+    df$g <- col
+    lay <- treemapify(df, area = "a", subgroup = "g", layout = "fixed")
+
+    # With 3 equal-area subgroups starting at bottomleft, treemap_fixed places
+    # the first two subgroups in the left column (bottom then top) and the
+    # third subgroup in the right column.
+    zebra <- lay[lay$g == "zebra", ]
+    mango <- lay[lay$g == "mango", ]
+    apple <- lay[lay$g == "apple", ]
+
+    expect_lte(max(zebra$ymax), min(mango$ymin))
+    expect_lte(max(zebra$xmax), min(apple$xmin))
+    expect_lte(max(mango$xmax), min(apple$xmin))
+  }
+})
+
+test_that("treemapify() with fixed layout preserves data order across nested subgroups", {
+  d <- data.frame(
+    g1 = c("zebra", "zebra", "mango", "mango", "apple", "apple"),
+    g2 = c("z2", "z1", "m2", "m1", "a2", "a1"),
+    a = rep(1, 6)
+  )
+  lay <- treemapify(
+    d,
+    area = "a",
+    subgroup = "g1",
+    subgroup2 = "g2",
+    layout = "fixed"
+  )
+
+  zebra <- lay[lay$g1 == "zebra", ]
+  mango <- lay[lay$g1 == "mango", ]
+  apple <- lay[lay$g1 == "apple", ]
+  expect_lte(max(zebra$ymax), min(mango$ymin))
+  expect_lte(max(zebra$xmax), min(apple$xmin))
+  expect_lte(max(mango$xmax), min(apple$xmin))
+
+  for (sub in list(zebra, mango, apple)) {
+    # Within each subgroup block, the first g2 row sits below the second.
+    expect_lte(sub$ymax[1], sub$ymin[2])
+  }
+})
