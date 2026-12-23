@@ -160,3 +160,45 @@ test_that("geom_treemap_subgroup_border does not affect legend key sizing", {
   expect_false(isTRUE(treemapify::geom_treemap_subgroup_border()$show.legend))
   expect_equal(guidebox_height(with_border), guidebox_height(base))
 })
+
+test_that("fixed layout subgroup borders and text align with tile data order", {
+  d <- data.frame(
+    g = rep(c("zebra", "mango", "apple"), each = 3),
+    a = rep(1, 9),
+    col = rep(c("red", "green", "blue"), each = 3)
+  )
+  p <- ggplot2::ggplot(d, ggplot2::aes(area = a, subgroup = g)) +
+    treemapify::geom_treemap(layout = "fixed") +
+    treemapify::geom_treemap_subgroup_border(
+      ggplot2::aes(colour = I(col)),
+      layout = "fixed"
+    ) +
+    treemapify::geom_treemap_subgroup_text(layout = "fixed")
+
+  g <- ggplot2::ggplotGrob(p)
+  panel <- g$grobs[[which(g$layout$name == "panel")]]
+  border_grob <- panel$children[[grep(
+    "geom_treemap_subgroup_border",
+    names(panel$children)
+  )]]
+  text_grob <- panel$children[[grep(
+    "geom_treemap_subgroup_text",
+    names(panel$children)
+  )]]
+
+  expect_identical(as.character(border_grob$gp$col), c("red", "green", "blue"))
+  expect_equal(
+    as.numeric(border_grob$x),
+    c(0, 0, 2 / 3),
+    tolerance = 1e-6
+  )
+  expect_equal(
+    as.numeric(border_grob$y),
+    c(0.5, 1, 1),
+    tolerance = 1e-6
+  )
+
+  expect_identical(text_grob$data$label, c("zebra", "mango", "apple"))
+  expect_equal(text_grob$data$xmin, c(0, 0, 2 / 3), tolerance = 1e-6)
+  expect_equal(text_grob$data$ymin, c(0, 0.5, 0), tolerance = 1e-6)
+})

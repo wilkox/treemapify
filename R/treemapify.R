@@ -205,9 +205,16 @@ treemapify <- function(
       # Otherwise, generate a layout for this subgrouping level and fill each
       # subgroup with its own layout
     } else {
-      # Sum areas for groups at this subgrouping level
+      # Sum areas for groups at this subgrouping level. For the 'fixed' layout,
+      # preserve first-appearance order rather than sorting alphabetically.
+      split_by <- if (layout == "fixed") {
+        group_col <- data[[subgroups[[1]]]]
+        factor(group_col, levels = unique(group_col))
+      } else {
+        data[subgroups[[1]]]
+      }
       this_level_data <- lapply(
-        split(data, data[subgroups[[1]]], drop = TRUE),
+        split(data, split_by, drop = TRUE),
         function(x) sum(x[area])
       )
       this_level_data <- data.frame(

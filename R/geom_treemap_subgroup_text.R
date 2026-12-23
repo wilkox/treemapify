@@ -180,6 +180,9 @@ GeomSubgroupText <- ggplot2::ggproto(
       "lineheight"
     )
     areasums[aesthetics] <- data[first_rows, aesthetics]
+    if (layout == "fixed" || isTRUE(fixed)) {
+      areasums <- areasums[order(first_rows), , drop = FALSE]
+    }
     data <- areasums
 
     # Generate treemap layout for data
